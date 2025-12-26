@@ -17,7 +17,7 @@
             </StackPanel>
 
             <ListBox x:Name="Watchlist"
-                     MouseDoubleClick="Watchlist_DoubleClick"/>
+                     SelectionChanged="Watchlist_SelectionChanged"/>
         </DockPanel>
 
         <Grid Grid.Column="1" Grid.ColumnSpan="2">

@@ -1,9 +1,10 @@
 ﻿using System;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using TvWatchlistApp.Data;
-using System.Text.Json;
 
 
 namespace TvWatchlistApp
@@ -121,18 +122,13 @@ namespace TvWatchlistApp
             await ReloadWatchlistAsync();
         }
 
-        private async void Watchlist_DoubleClick(object sender, MouseButtonEventArgs e)
+        private async void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             var selected = Watchlist.SelectedItem as string;
             if (string.IsNullOrWhiteSpace(selected)) return;
 
-            await EnsureWebReady();
-
-            // oluline: normaliseeri enne navigeerimist
-            var norm = NormalizeSymbol(selected);
-            if (string.IsNullOrWhiteSpace(norm)) return;
-
-            NavigateToSymbol(norm);
+            NavigateToSymbol(NormalizeSymbol(selected));
+            await Task.CompletedTask; // “dummy”, et meetod jääks async
         }
 
         private async Task<string?> GetSymbolFromWebAsync()
