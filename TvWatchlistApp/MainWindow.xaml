@@ -25,15 +25,6 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-
-            <DockPanel Margin="8" LastChildFill="True">
-                <TextBox x:Name="SymbolBox" Width="220" Margin="0,0,8,0"
-                         VerticalAlignment="Center" 
-                         Text="NASDAQ:NVDA"
-                         KeyDown="SymbolBox_KeyDown"/>
-                <Button Content="Ava" Width="80" Click="Open_Click"/>
-            </DockPanel>
-
             <wv2:WebView2 x:Name="Web" Grid.Row="1" Margin="8,0,8,8"/>
         </Grid>
     </Grid>

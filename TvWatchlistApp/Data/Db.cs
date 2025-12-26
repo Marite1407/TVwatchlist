@@ -8,83 +8,76 @@ namespace TvWatchlistApp.Data
 {
     public static class Db
     {
-        // DB fail samas kaustas, kus exe jookseb
         private static readonly string DbPath =
-            Path.Combine(AppContext.BaseDirectory, "watchlist.db");
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "watchlist.db");
 
-        private static string ConnectionString => $"Data Source={DbPath}";
+        private static readonly string ConnString =
+            $"Data Source={DbPath}";
 
         public static async Task InitAsync()
         {
-            // Loob faili automaatselt, kui pole olemas
-            using var conn = new SqliteConnection(ConnectionString);
+            using var conn = new SqliteConnection(ConnString);
             await conn.OpenAsync();
 
             var cmd = conn.CreateCommand();
-            cmd.CommandText =
-            """
-            CREATE TABLE IF NOT EXISTS watchlist_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                symbol TEXT NOT NULL UNIQUE,
-                added_at TEXT NOT NULL
-            );
-            """;
+            cmd.CommandText = @"
+CREATE TABLE IF NOT EXISTS watchlist (
+    symbol TEXT NOT NULL UNIQUE
+);";
             await cmd.ExecuteNonQueryAsync();
         }
 
         public static async Task<List<string>> GetSymbolsAsync()
         {
-            var result = new List<string>();
+            var list = new List<string>();
 
-            using var conn = new SqliteConnection(ConnectionString);
+            using var conn = new SqliteConnection(ConnString);
             await conn.OpenAsync();
 
             var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT symbol FROM watchlist_items ORDER BY id DESC;";
+            cmd.CommandText = "SELECT symbol FROM watchlist ORDER BY symbol;";
 
             using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                result.Add(reader.GetString(0));
+                list.Add(reader.GetString(0));
             }
 
-            return result;
+            return list;
         }
 
-        public static async Task AddSymbolAsync(string symbol)
+        public static async Task<bool> AddSymbolAsync(string symbol)
         {
-            symbol = (symbol ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(symbol))
-                throw new ArgumentException("Symbol is empty.");
+            if (string.IsNullOrWhiteSpace(symbol)) return false;
 
-            using var conn = new SqliteConnection(ConnectionString);
+            using var conn = new SqliteConnection(ConnString);
             await conn.OpenAsync();
 
-            var cmd = conn.CreateCommand();
-            cmd.CommandText =
-            """
-            INSERT OR IGNORE INTO watchlist_items(symbol, added_at)
-            VALUES ($symbol, $added_at);
-            """;
-            cmd.Parameters.AddWithValue("$symbol", symbol);
-            cmd.Parameters.AddWithValue("$added_at", DateTimeOffset.Now.ToString("O"));
-
-            await cmd.ExecuteNonQueryAsync();
+            try
+            {
+                var cmd = conn.CreateCommand();
+                cmd.CommandText = "INSERT INTO watchlist(symbol) VALUES(@s);";
+                cmd.Parameters.AddWithValue("@s", symbol.Trim());
+                await cmd.ExecuteNonQueryAsync();
+                return true;
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19) // UNIQUE constraint
+            {
+                return false;
+            }
         }
 
         public static async Task DeleteSymbolAsync(string symbol)
         {
-            symbol = (symbol ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(symbol))
-                return;
+            if (string.IsNullOrWhiteSpace(symbol)) return;
 
-            using var conn = new SqliteConnection(ConnectionString);
+            using var conn = new SqliteConnection(ConnString);
             await conn.OpenAsync();
 
+            // täpne kustutus
             var cmd = conn.CreateCommand();
-            cmd.CommandText = "DELETE FROM watchlist_items WHERE symbol = $symbol;";
-            cmd.Parameters.AddWithValue("$symbol", symbol);
-
+            cmd.CommandText = "DELETE FROM watchlist WHERE symbol = @s;";
+            cmd.Parameters.AddWithValue("@s", symbol.Trim());
             await cmd.ExecuteNonQueryAsync();
         }
     }
