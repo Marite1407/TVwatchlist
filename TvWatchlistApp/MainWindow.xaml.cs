@@ -21,10 +21,32 @@ namespace TvWatchlistApp
         {
             await Db.InitAsync();
             await EnsureWebReady();
-            await ReloadWatchlistAsync();
+
+            await ReloadListsAsync();
+
+            // vali esimene list automaatselt
+            if (ListPicker.Items.Count > 0 && ListPicker.SelectedIndex < 0)
+                ListPicker.SelectedIndex = 0;
 
             NavigateToSymbol("NASDAQ:NVDA");
-           }
+        }
+
+        private async Task ReloadListsAsync()
+        {
+            var lists = await Db.GetListsAsync();
+            var vm = lists.Select(x => new ListItemVm { Id = x.id, Name = x.name }).ToList();
+
+            ListPicker.ItemsSource = vm;
+        }
+
+        private async void ListPicker_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (ListPicker.SelectedItem is not ListItemVm li) return;
+
+            _activeListId = li.Id;
+            await ReloadWatchlistAsync();
+        }
+
 
         private async Task EnsureWebReady()
         {
@@ -69,12 +91,18 @@ namespace TvWatchlistApp
 
         private async Task ReloadWatchlistAsync()
         {
-            var symbols = await Db.GetSymbolsAsync();
+            if (_activeListId == 0)
+            {
+                Watchlist.ItemsSource = null;
+                return;
+            }
 
+            var symbols = await Db.GetSymbolsForListAsync(_activeListId);
+
+            // kui sa tahad “EXCHANGE:SYMBOL”, siis hoia DB-s see kujul ja ära “lõika maha”
             var clean = symbols
                 .Where(s => !string.IsNullOrWhiteSpace(s))
-                .Select(s => NormalizeSymbol(s!))
-                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => NormalizeSymbol(s))
                 .Distinct()
                 .ToList();
 
@@ -85,6 +113,12 @@ namespace TvWatchlistApp
         {
             try
             {
+                if (_activeListId == 0)
+                {
+                    MessageBox.Show("Vali enne list.");
+                    return;
+                }
+
                 var raw = await GetSymbolFromWebAsync();
                 var sym = NormalizeSymbol(raw);
 
@@ -94,10 +128,10 @@ namespace TvWatchlistApp
                     return;
                 }
 
-                var added = await Db.AddSymbolAsync(sym);
+                var added = await Db.AddSymbolToListAsync(_activeListId, sym);
                 if (!added)
                 {
-                    MessageBox.Show("See sümbol on juba watchlistis.");
+                    MessageBox.Show("See sümbol on selles listis juba olemas.");
                     return;
                 }
 
@@ -109,18 +143,50 @@ namespace TvWatchlistApp
             }
         }
 
+        private async void CreateList_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // lihtne prompt (kui tahad, teeme hiljem ilusa dialoogi)
+                var name = Microsoft.VisualBasic.Interaction.InputBox("Uue listi nimi:", "Uus list", "Minu list");
+                name = (name ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(name)) return;
+
+                await Db.CreateListAsync(name);
+                await ReloadListsAsync();
+
+                // vali uus list
+                var items = (List<ListItemVm>)ListPicker.ItemsSource;
+                var created = items.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (created != null)
+                    ListPicker.SelectedItem = created;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Listi loomine ebaõnnestus");
+            }
+        }
+
+
         private async void Delete_Click(object sender, RoutedEventArgs e)
         {
-            var selected = Watchlist.SelectedItem as string;
-            if (string.IsNullOrWhiteSpace(selected))
+            if (_activeListId == 0)
             {
-                MessageBox.Show("Vali vasakult listist sümbol, mida kustutada.");
+                MessageBox.Show("Vali enne list.");
                 return;
             }
 
-            await Db.DeleteSymbolAsync(selected);
+            var selected = Watchlist.SelectedItem as string;
+            if (string.IsNullOrWhiteSpace(selected))
+            {
+                MessageBox.Show("Vali vasakult sümbol, mida kustutada.");
+                return;
+            }
+
+            await Db.RemoveSymbolFromListAsync(_activeListId, NormalizeSymbol(selected));
             await ReloadWatchlistAsync();
         }
+
 
         private async void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -129,6 +195,13 @@ namespace TvWatchlistApp
 
             NavigateToSymbol(NormalizeSymbol(selected));
             await Task.CompletedTask; // “dummy”, et meetod jääks async
+        }
+
+        private long _activeListId = 0;
+        private sealed class ListItemVm
+        {
+            public long Id { get; set; }
+            public string Name { get; set; } = "";
         }
 
         private async Task<string?> GetSymbolFromWebAsync()

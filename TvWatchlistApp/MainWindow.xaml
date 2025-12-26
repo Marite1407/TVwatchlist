@@ -16,6 +16,13 @@
                 <Button Content="Kustuta" Width="80" Click="Delete_Click"/>
             </StackPanel>
 
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <ComboBox x:Name="ListPicker" Width="170"
+                  DisplayMemberPath="Name"
+                  SelectionChanged="ListPicker_SelectionChanged"/>
+                <Button Content="+" Width="28" Margin="8,0,0,0" Click="CreateList_Click"/>
+            </StackPanel>
+
             <ListBox x:Name="Watchlist"
                      SelectionChanged="Watchlist_SelectionChanged"/>
         </DockPanel>
