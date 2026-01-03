@@ -365,16 +365,36 @@ namespace TvWatchlistApp
 
         private async void DeleteList_Click(object sender, RoutedEventArgs e)
         {
-            if (_activeListId == 0) return;
+            if (_activeListId == 0)
+                return;
 
-            if (MessageBox.Show("Kustutan listi jäädavalt?",
-                "Confirm",
-                MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+            var lists = await Db.GetListsAsync();
+
+            if (lists.Count <= 1)
+            {
+                MessageBox.Show("Viimast listi ei saa kustutada.");
+                return;
+            }
+
+            var name = ActiveListNameText.Text;
+
+            if (MessageBox.Show(
+                $"Kustutan listi \"{name}\" jäädavalt?",
+                "Delete list",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
 
             await Db.DeleteListAsync(_activeListId);
-            _activeListId = 0;
-            Watchlist.ItemsSource = null;
+
+            // vali järgmine list (esimene, mis pole kustutatud)
+            var next = lists.First(l => l.id != _activeListId);
+
+            _activeListId = next.id;
+            ActiveListNameText.Text = next.name;
+
+            await ReloadWatchlistAsync();
+            await RebuildListsMenuAsync();
         }
 
         private void ImportList_Click(object sender, RoutedEventArgs e)

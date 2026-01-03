@@ -199,6 +199,7 @@ WHERE list_id = $l
             cmd.Parameters.AddWithValue("$id", listId);
             await cmd.ExecuteNonQueryAsync();
         }
+
         public static async Task<long> CopyListAsync(long sourceListId, string newName)
         {
             using var con = new SqliteConnection(ConnStr);
