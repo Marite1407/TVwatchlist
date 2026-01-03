@@ -199,5 +199,40 @@ WHERE list_id = $l
             cmd.Parameters.AddWithValue("$id", listId);
             await cmd.ExecuteNonQueryAsync();
         }
+        public static async Task<long> CopyListAsync(long sourceListId, string newName)
+        {
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+            using var tx = con.BeginTransaction();
+
+            long newListId;
+
+            // 1) create new list
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText =
+                    "INSERT INTO lists(name) VALUES ($name); SELECT last_insert_rowid();";
+                cmd.Parameters.AddWithValue("$name", newName);
+                newListId = (long)(await cmd.ExecuteScalarAsync() ?? 0L);
+            }
+
+            // 2) copy symbols
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = @"
+INSERT INTO list_items(list_id, symbol_id)
+SELECT $newId, symbol_id
+FROM list_items
+WHERE list_id = $oldId;";
+                cmd.Parameters.AddWithValue("$newId", newListId);
+                cmd.Parameters.AddWithValue("$oldId", sourceListId);
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            await tx.CommitAsync();
+            return newListId;
+        }
     }
 }

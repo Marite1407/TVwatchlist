@@ -278,15 +278,76 @@ namespace TvWatchlistApp
 
             // TODO: tee uus list aktiivseks
         }
-
-        private void RenameList_Click(object sender, RoutedEventArgs e)
+        private async void RenameList_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Rename list – tuleb järgmisena");
+            if (_activeListId == 0)
+            {
+                MessageBox.Show("Ühtegi listi pole valitud.");
+                return;
+            }
+
+            var currentName = ActiveListNameText.Text;
+
+            var newName = Microsoft.VisualBasic.Interaction.InputBox(
+                "Uus listi nimi:",
+                "Rename list",
+                currentName);
+
+            newName = (newName ?? "").Trim();
+
+            if (string.IsNullOrWhiteSpace(newName))
+                return;
+
+            if (newName.Equals(currentName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            try
+            {
+                await Db.RenameListAsync(_activeListId, newName);
+
+                ActiveListNameText.Text = newName;
+
+                // värskenda My lists
+                await RebuildListsMenuAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Rename ebaõnnestus");
+            }
         }
 
-        private void CopyList_Click(object sender, RoutedEventArgs e)
+        private async void CopyList_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Copy list – tuleb järgmisena");
+            if (_activeListId == 0)
+            {
+                MessageBox.Show("Ühtegi listi pole valitud.");
+                return;
+            }
+
+            var sourceName = ActiveListNameText.Text;
+
+            var newName = Microsoft.VisualBasic.Interaction.InputBox(
+                "Uue listi nimi:",
+                "Make a copy",
+                sourceName + " copy");
+
+            newName = (newName ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(newName)) return;
+
+            try
+            {
+                var newId = await Db.CopyListAsync(_activeListId, newName);
+
+                _activeListId = newId;
+                ActiveListNameText.Text = newName;
+
+                await ReloadWatchlistAsync();
+                await RebuildListsMenuAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Copy ebaõnnestus");
+            }
         }
 
         private async void ClearList_Click(object sender, RoutedEventArgs e)
