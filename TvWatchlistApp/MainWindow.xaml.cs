@@ -22,31 +22,16 @@ namespace TvWatchlistApp
             await Db.InitAsync();
             await EnsureWebReady();
 
-            await ReloadListsAsync();
-
-            // vali esimene list automaatselt
-            if (ListPicker.Items.Count > 0 && ListPicker.SelectedIndex < 0)
-                ListPicker.SelectedIndex = 0;
+            var lists = await Db.GetListsAsync();
+            if (lists.Count > 0)
+            {
+                _activeListId = lists[0].id;
+                ActiveListNameText.Text = lists[0].name;
+                await ReloadWatchlistAsync();
+            }
 
             NavigateToSymbol("NASDAQ:NVDA");
         }
-
-        private async Task ReloadListsAsync()
-        {
-            var lists = await Db.GetListsAsync();
-            var vm = lists.Select(x => new ListItemVm { Id = x.id, Name = x.name }).ToList();
-
-            ListPicker.ItemsSource = vm;
-        }
-
-        private async void ListPicker_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-        {
-            if (ListPicker.SelectedItem is not ListItemVm li) return;
-
-            _activeListId = li.Id;
-            await ReloadWatchlistAsync();
-        }
-
 
         private async Task EnsureWebReady()
         {
@@ -87,7 +72,6 @@ namespace TvWatchlistApp
 
             return first.ToUpperInvariant();
         }
-
 
         private async Task ReloadWatchlistAsync()
         {
@@ -142,31 +126,6 @@ namespace TvWatchlistApp
                 MessageBox.Show(ex.Message, "Lisa ebaõnnestus");
             }
         }
-
-        private async void CreateList_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                // lihtne prompt (kui tahad, teeme hiljem ilusa dialoogi)
-                var name = Microsoft.VisualBasic.Interaction.InputBox("Uue listi nimi:", "Uus list", "Minu list");
-                name = (name ?? "").Trim();
-                if (string.IsNullOrWhiteSpace(name)) return;
-
-                await Db.CreateListAsync(name);
-                await ReloadListsAsync();
-
-                // vali uus list
-                var items = (List<ListItemVm>)ListPicker.ItemsSource;
-                var created = items.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (created != null)
-                    ListPicker.SelectedItem = created;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "Listi loomine ebaõnnestus");
-            }
-        }
-
 
         private async void Delete_Click(object sender, RoutedEventArgs e)
         {
@@ -287,5 +246,110 @@ namespace TvWatchlistApp
             return null;
         }
 
+        // ===== LIST MENU HANDLERS (STUBS) =====
+
+        private void ListMenuButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn) return;
+
+            if (btn.ContextMenu == null) return;
+
+            btn.ContextMenu.PlacementTarget = btn;
+            btn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            btn.ContextMenu.IsOpen = true;
+        }
+
+        private async void ListContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            await RebuildListsMenuAsync();
+        }
+
+        private async void CreateList_Click(object sender, RoutedEventArgs e)
+        {
+            var name = Microsoft.VisualBasic.Interaction.InputBox(
+                "Uue listi nimi:",
+                "Create new list",
+                "Minu list");
+
+            name = (name ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            await Db.CreateListAsync(name);
+
+            // TODO: tee uus list aktiivseks
+        }
+
+        private void RenameList_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Rename list – tuleb järgmisena");
+        }
+
+        private void CopyList_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Copy list – tuleb järgmisena");
+        }
+
+        private async void ClearList_Click(object sender, RoutedEventArgs e)
+        {
+            if (_activeListId == 0) return;
+
+            if (MessageBox.Show("Tühjendan kogu listi?",
+                "Confirm",
+                MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            await Db.ClearListAsync(_activeListId);
+            await ReloadWatchlistAsync();
+        }
+
+        private async void DeleteList_Click(object sender, RoutedEventArgs e)
+        {
+            if (_activeListId == 0) return;
+
+            if (MessageBox.Show("Kustutan listi jäädavalt?",
+                "Confirm",
+                MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            await Db.DeleteListAsync(_activeListId);
+            _activeListId = 0;
+            Watchlist.ItemsSource = null;
+        }
+
+        private void ImportList_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Import – tuleb järgmisena");
+        }
+
+        private void ExportList_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Export – tuleb järgmisena");
+        }
+        private async Task RebuildListsMenuAsync()
+        {
+            ListsRootMenu.Items.Clear();
+
+            var lists = await Db.GetListsAsync();
+
+            foreach (var (id, name) in lists)
+            {
+                var item = new MenuItem
+                {
+                    Header = name,
+                    IsCheckable = true,
+                    IsChecked = id == _activeListId,
+                    Tag = id
+                };
+
+                item.Click += async (_, __) =>
+                {
+                    _activeListId = (long)item.Tag;
+                    ActiveListNameText.Text = name;
+                    await ReloadWatchlistAsync();
+                };
+
+                ListsRootMenu.Items.Add(item);
+            }
+        }
     }
 }

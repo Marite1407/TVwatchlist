@@ -189,5 +189,15 @@ WHERE list_id = $l
             cmd.Parameters.AddWithValue("$sym", symbol);
             await cmd.ExecuteNonQueryAsync();
         }
+        public static async Task ClearListAsync(long listId)
+        {
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "DELETE FROM list_items WHERE list_id = $id;";
+            cmd.Parameters.AddWithValue("$id", listId);
+            await cmd.ExecuteNonQueryAsync();
+        }
     }
 }
