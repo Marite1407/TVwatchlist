@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TvWatchlistApp.Data;
-
+using System.IO;
 
 namespace TvWatchlistApp
 {
@@ -161,6 +161,11 @@ namespace TvWatchlistApp
         {
             public long Id { get; set; }
             public string Name { get; set; } = "";
+        }
+        private sealed class ExportListDto
+        {
+            public string Name { get; set; } = "";
+            public List<string> Symbols { get; set; } = new();
         }
 
         private async Task<string?> GetSymbolFromWebAsync()
@@ -397,15 +402,96 @@ namespace TvWatchlistApp
             await RebuildListsMenuAsync();
         }
 
-        private void ImportList_Click(object sender, RoutedEventArgs e)
+        private async void ImportList_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Import – tuleb järgmisena");
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "JSON (*.json)|*.json"
+            };
+
+            if (dlg.ShowDialog() != true)
+                return;
+
+            try
+            {
+                var json = await File.ReadAllTextAsync(dlg.FileName);
+                var dto = JsonSerializer.Deserialize<ExportListDto>(json);
+
+                if (dto == null || dto.Symbols.Count == 0)
+                {
+                    MessageBox.Show("Fail on vigane või tühi.");
+                    return;
+                }
+
+                // lahenda nime konflikt
+                var baseName = (dto.Name ?? "Imported list").Trim();
+                var name = baseName;
+
+                var existing = await Db.GetListsAsync();
+                var names = existing.Select(l => l.name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                if (names.Contains(name))
+                    name = baseName + " (import)";
+
+                // loo uus list
+                var newListId = await Db.CreateListAsync(name);
+
+                // lisa sümbolid
+                foreach (var s in dto.Symbols)
+                {
+                    var sym = NormalizeSymbol(s);
+                    if (!string.IsNullOrWhiteSpace(sym))
+                        await Db.AddSymbolToListAsync(newListId, sym);
+                }
+
+                // tee aktiivseks
+                _activeListId = newListId;
+                ActiveListNameText.Text = name;
+
+                await ReloadWatchlistAsync();
+                await RebuildListsMenuAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Import ebaõnnestus");
+            }
         }
 
-        private void ExportList_Click(object sender, RoutedEventArgs e)
+        private async void ExportList_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Export – tuleb järgmisena");
+            if (_activeListId == 0)
+                return;
+
+            var symbols = await Db.GetSymbolsForListAsync(_activeListId);
+            if (symbols.Count == 0)
+            {
+                MessageBox.Show("List on tühi.");
+                return;
+            }
+
+            var dto = new ExportListDto
+            {
+                Name = ActiveListNameText.Text,
+                Symbols = symbols
+            };
+
+            var json = JsonSerializer.Serialize(dto, new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "JSON (*.json)|*.json",
+                FileName = dto.Name + ".json"
+            };
+
+            if (dlg.ShowDialog() != true)
+                return;
+
+            await File.WriteAllTextAsync(dlg.FileName, json);
         }
+
         private async Task RebuildListsMenuAsync()
         {
             ListsRootMenu.Items.Clear();
