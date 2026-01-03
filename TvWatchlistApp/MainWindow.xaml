@@ -55,7 +55,8 @@
 
 
             <ListBox x:Name="Watchlist"
-                     SelectionChanged="Watchlist_SelectionChanged"/>
+                     SelectionChanged="Watchlist_SelectionChanged"
+                     KeyDown="Watchlist_KeyDown"/>
         </DockPanel>
 
         <Grid Grid.Column="1" Grid.ColumnSpan="2">

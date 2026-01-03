@@ -518,5 +518,32 @@ namespace TvWatchlistApp
                 ListsRootMenu.Items.Add(item);
             }
         }
+        private async void Watchlist_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Delete)
+                return;
+
+            if (_activeListId == 0)
+                return;
+
+            var selected = Watchlist.SelectedItem as string;
+            if (string.IsNullOrWhiteSpace(selected))
+                return;
+
+            if (MessageBox.Show(
+                $"Eemaldan sümboli {selected} aktiivsest listist?",
+                "Confirm",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            await Db.RemoveSymbolFromListAsync(
+                _activeListId,
+                NormalizeSymbol(selected));
+
+            await ReloadWatchlistAsync();
+
+            e.Handled = true;
+        }
     }
 }
