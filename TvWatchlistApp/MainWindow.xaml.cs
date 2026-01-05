@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using TvWatchlistApp.Data;
+using System.Collections.ObjectModel;
 
 namespace TvWatchlistApp
 {
@@ -15,8 +16,12 @@ namespace TvWatchlistApp
         public MainWindow()
         {
             InitializeComponent();
+            DataContext = this;
             Loaded += MainWindow_Loaded;
         }
+
+        public ObservableCollection<SymbolItem> WatchlistItems { get; }
+            = new ObservableCollection<SymbolItem>();
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
@@ -76,22 +81,20 @@ namespace TvWatchlistApp
 
         private async Task ReloadWatchlistAsync()
         {
+            WatchlistItems.Clear();
+
             if (_activeListId == 0)
-            {
-                Watchlist.ItemsSource = null;
                 return;
-            }
 
             var symbols = await Db.GetSymbolsForListAsync(_activeListId);
 
-            // kui sa tahad “EXCHANGE:SYMBOL”, siis hoia DB-s see kujul ja ära “lõika maha”
-            var clean = symbols
+            foreach (var s in symbols
                 .Where(s => !string.IsNullOrWhiteSpace(s))
-                .Select(s => NormalizeSymbol(s))
-                .Distinct()
-                .ToList();
-
-            Watchlist.ItemsSource = clean;
+                .Select(NormalizeSymbol)
+                .Distinct())
+            {
+                WatchlistItems.Add(new SymbolItem { Symbol = s });
+            }
         }
 
         private async void Add_Click(object sender, RoutedEventArgs e)
@@ -136,14 +139,13 @@ namespace TvWatchlistApp
                 return;
             }
 
-            var selected = Watchlist.SelectedItem as string;
-            if (string.IsNullOrWhiteSpace(selected))
-            {
-                MessageBox.Show("Vali vasakult sümbol, mida kustutada.");
+            if (Watchlist.SelectedItem is not SymbolItem item)
                 return;
-            }
 
-            await Db.RemoveSymbolFromListAsync(_activeListId, NormalizeSymbol(selected));
+            await Db.RemoveSymbolFromListAsync(
+                _activeListId,
+                item.Symbol);
+
             await ReloadWatchlistAsync();
         }
 
@@ -152,11 +154,11 @@ namespace TvWatchlistApp
             if (_activeListId == 0)
                 return;
 
-            if (Watchlist.SelectedItem is not string symbol)
+            if (Watchlist.SelectedItem is not SymbolItem item)
                 return;
 
             if (MessageBox.Show(
-                $"Eemaldan sümboli {symbol} sellest watchlistist?",
+                $"Eemaldan sümboli {item.Symbol} sellest watchlistist?",
                 "Confirm",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -164,11 +166,10 @@ namespace TvWatchlistApp
 
             await Db.RemoveSymbolFromListAsync(
                 _activeListId,
-                NormalizeSymbol(symbol));
+                item.Symbol);
 
             await ReloadWatchlistAsync();
         }
-
 
         private void Symbol_AddNote_Click(object sender, RoutedEventArgs e)
         {
@@ -178,13 +179,12 @@ namespace TvWatchlistApp
             MessageBox.Show($"Add note for: {symbol}");
         }
 
-        private async void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var selected = Watchlist.SelectedItem as string;
-            if (string.IsNullOrWhiteSpace(selected)) return;
+            if (Watchlist.SelectedItem is not SymbolItem item)
+                return;
 
-            NavigateToSymbol(NormalizeSymbol(selected));
-            await Task.CompletedTask; // “dummy”, et meetod jääks async
+            NavigateToSymbol(item.Symbol);
         }
 
         private long _activeListId = 0;
@@ -557,20 +557,15 @@ namespace TvWatchlistApp
             if (_activeListId == 0)
                 return;
 
-            var selected = Watchlist.SelectedItem as string;
-            if (string.IsNullOrWhiteSpace(selected))
+            if (Watchlist.SelectedItem is not SymbolItem item)
+            {
+                MessageBox.Show("Vali vasakult sümbol, mida kustutada.");
                 return;
-
-            if (MessageBox.Show(
-                $"Eemaldan sümboli {selected} aktiivsest listist?",
-                "Confirm",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question) != MessageBoxResult.Yes)
-                return;
+            }
 
             await Db.RemoveSymbolFromListAsync(
                 _activeListId,
-                NormalizeSymbol(selected));
+                item.Symbol);
 
             await ReloadWatchlistAsync();
 
@@ -590,6 +585,26 @@ namespace TvWatchlistApp
                 item.IsSelected = true;
                 item.Focus();
             }
+        }
+        public sealed class SymbolItem : System.ComponentModel.INotifyPropertyChanged
+        {
+            private string _symbol = "";
+
+            public string Symbol
+            {
+                get => _symbol;
+                set
+                {
+                    if (_symbol == value) return;
+                    _symbol = value;
+                    OnPropertyChanged(nameof(Symbol));
+                }
+            }
+
+            public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+            private void OnPropertyChanged(string propertyName)
+                => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName));
         }
     }
 }

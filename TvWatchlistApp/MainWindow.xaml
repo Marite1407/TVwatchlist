@@ -86,7 +86,9 @@
                      Background="Transparent"
                      IsTabStop="False"
                      FocusVisualStyle="{x:Null}"
-                     SelectionMode="Single">
+                     SelectionMode="Single"
+                     ItemsSource="{Binding WatchlistItems}"
+                     DisplayMemberPath="Symbol">
 
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
@@ -95,7 +97,6 @@
                         <Setter Property="MinHeight" Value="26"/>
                         <Setter Property="Cursor" Value="Hand"/>
                         <Setter Property="Background" Value="Transparent"/>
-                        <Setter Property="BorderThickness" Value="0"/>
                         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="ContextMenu"
