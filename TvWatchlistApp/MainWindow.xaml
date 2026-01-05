@@ -81,17 +81,22 @@
 
             </StackPanel>
 
-
             <ListBox x:Name="Watchlist"
-                     SelectionChanged="Watchlist_SelectionChanged"
-                     PreviewMouseRightButtonDown="Watchlist_PreviewMouseRightButtonDown"
-                     BorderThickness="0"
-                     Background="Transparent"
-                     IsTabStop="False"
-                     FocusVisualStyle="{x:Null}"
-                     SelectionMode="Single"
-                     ItemsSource="{Binding WatchlistItems}"
-                     DisplayMemberPath="Symbol">
+         SelectionChanged="Watchlist_SelectionChanged"
+         PreviewMouseRightButtonDown="Watchlist_PreviewMouseRightButtonDown"
+         BorderThickness="0"
+         Background="Transparent"
+         IsTabStop="False"
+         FocusVisualStyle="{x:Null}"
+         SelectionMode="Single"
+         ItemsSource="{Binding WatchlistItems}">
+
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Symbol}"
+                       ToolTip="{Binding Note}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
 
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
@@ -103,48 +108,45 @@
                         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="ContextMenu"
-                                Value="{StaticResource SymbolContextMenu}"/>
+                    Value="{StaticResource SymbolContextMenu}"/>
 
-
-                        <!-- 🔥 SEE TAPAB SINISE LÕPLIKULT -->
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Border x:Name="Bd"
-                                            Background="{TemplateBinding Background}"
-                                            BorderBrush="Transparent"
-                                            BorderThickness="1"
-                                            CornerRadius="3">
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="3">
                                         <ContentPresenter
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Center"/>
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"/>
                                     </Border>
 
                                     <ControlTemplate.Triggers>
-                                        <!-- hover -->
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter TargetName="Bd"
-                                    Property="Background"
-                                    Value="#EDEDED"/>
+                                        Property="Background"
+                                        Value="#EDEDED"/>
                                         </Trigger>
 
-                                        <!-- selected -->
                                         <Trigger Property="IsSelected" Value="True">
                                             <Setter TargetName="Bd"
-                                                    Property="Background"
-                                                    Value="#F2F2F2"/>
+                                        Property="Background"
+                                        Value="#F2F2F2"/>
                                             <Setter TargetName="Bd"
-                                                    Property="BorderBrush"
-                                                    Value="#3A3A3A"/>
+                                        Property="BorderBrush"
+                                        Value="#3A3A3A"/>
                                         </Trigger>
-
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Setter.Value>
                         </Setter>
                     </Style>
                 </ListBox.ItemContainerStyle>
+
             </ListBox>
+
         </DockPanel>
 
         <Grid Grid.Column="1" Grid.ColumnSpan="2">

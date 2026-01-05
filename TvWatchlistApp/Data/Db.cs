@@ -384,5 +384,24 @@ ORDER BY s.symbol;
 
             return res;
         }
+        public static async Task<string?> GetSymbolNoteAsync(string symbol)
+        {
+            symbol = (symbol ?? "").Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(symbol))
+                return null;
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+SELECT note
+FROM symbols
+WHERE symbol = $symbol;
+";
+            cmd.Parameters.AddWithValue("$symbol", symbol);
+
+            return (string?)await cmd.ExecuteScalarAsync();
+        }
     }
 }

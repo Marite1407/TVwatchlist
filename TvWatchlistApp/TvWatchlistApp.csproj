@@ -10,10 +10,12 @@
 
   <ItemGroup>
     <Compile Remove="Window1.xaml.cs" />
+    <Compile Remove="Window2.xaml.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <Page Remove="Window1.xaml" />
+    <Page Remove="Window2.xaml" />
   </ItemGroup>
 
   <ItemGroup>

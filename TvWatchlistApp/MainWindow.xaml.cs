@@ -103,6 +103,24 @@ namespace TvWatchlistApp
             }
         }
 
+        private async void Symbol_AddNote_Click(object sender, RoutedEventArgs e)
+        {
+            if (Watchlist.SelectedItem is not SymbolItem item)
+                return;
+
+            var existingNote = await Db.GetSymbolNoteAsync(item.Symbol);
+
+            var win = new SymbolNoteWindow(item.Symbol, existingNote)
+            {
+                Owner = this
+            };
+
+            if (win.ShowDialog() == true)
+            {
+                await Db.UpdateSymbolNoteAsync(item.Symbol, win.Note);
+            }
+        }
+
         private async void Add_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -175,14 +193,6 @@ namespace TvWatchlistApp
                 item.Symbol);
 
             await ReloadWatchlistAsync();
-        }
-
-        private void Symbol_AddNote_Click(object sender, RoutedEventArgs e)
-        {
-            if (Watchlist.SelectedItem is not SymbolItem item)
-                return;
-
-            MessageBox.Show($"Add note for: {item.Symbol}");
         }
 
         private void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
