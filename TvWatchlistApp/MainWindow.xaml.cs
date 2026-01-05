@@ -1,11 +1,12 @@
 ﻿using System;
+using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using TvWatchlistApp.Data;
-using System.IO;
 
 namespace TvWatchlistApp
 {
@@ -146,6 +147,36 @@ namespace TvWatchlistApp
             await ReloadWatchlistAsync();
         }
 
+        private async void Symbol_RemoveFromList_Click(object sender, RoutedEventArgs e)
+        {
+            if (_activeListId == 0)
+                return;
+
+            if (Watchlist.SelectedItem is not string symbol)
+                return;
+
+            if (MessageBox.Show(
+                $"Eemaldan sümboli {symbol} sellest watchlistist?",
+                "Confirm",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            await Db.RemoveSymbolFromListAsync(
+                _activeListId,
+                NormalizeSymbol(symbol));
+
+            await ReloadWatchlistAsync();
+        }
+
+
+        private void Symbol_AddNote_Click(object sender, RoutedEventArgs e)
+        {
+            if (Watchlist.SelectedItem is not string symbol)
+                return;
+
+            MessageBox.Show($"Add note for: {symbol}");
+        }
 
         private async void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -544,6 +575,21 @@ namespace TvWatchlistApp
             await ReloadWatchlistAsync();
 
             e.Handled = true;
+        }
+        private void Watchlist_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is not ListBox listBox)
+                return;
+
+            var element = e.OriginalSource as DependencyObject;
+            while (element != null && element is not ListBoxItem)
+                element = VisualTreeHelper.GetParent(element);
+
+            if (element is ListBoxItem item)
+            {
+                item.IsSelected = true;
+                item.Focus();
+            }
         }
     }
 }
