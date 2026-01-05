@@ -235,5 +235,30 @@ WHERE list_id = $oldId;";
             await tx.CommitAsync();
             return newListId;
         }
+        public static async Task<bool> ListContainsSymbolAsync(long listId, string symbol)
+        {
+            symbol = (symbol ?? "").Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(symbol))
+                return false;
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+SELECT 1
+FROM list_items li
+JOIN symbols s ON s.id = li.symbol_id
+WHERE li.list_id = $listId
+  AND s.symbol = $symbol
+LIMIT 1;
+";
+
+            cmd.Parameters.AddWithValue("$listId", listId);
+            cmd.Parameters.AddWithValue("$symbol", symbol);
+
+            var result = await cmd.ExecuteScalarAsync();
+            return result != null;
+        }
     }
 }

@@ -14,18 +14,21 @@
 
         <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}"
                      Color="Black"/>
-        
+
         <ContextMenu x:Key="SymbolContextMenu">
             <MenuItem Header="Add note…" Click="Symbol_AddNote_Click"/>
             <Separator/>
-            <MenuItem Header="Add to another watchlist">
-                <MenuItem Header="(hiljem täidame)"/>
-            </MenuItem>
+
+            <MenuItem Header="Add to watchlists"
+              SubmenuOpened="Symbol_AddToWatchlists_SubmenuOpened"
+              x:Name="AddToWatchlistsMenu"/>
+
             <Separator/>
+
             <MenuItem Header="Remove from this watchlist"
-                  Click="Symbol_RemoveFromList_Click"/>
+              Click="Symbol_RemoveFromList_Click"/>
         </ContextMenu>
-        
+
     </Window.Resources>
 
     <Grid>

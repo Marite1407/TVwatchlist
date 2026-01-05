@@ -173,10 +173,10 @@ namespace TvWatchlistApp
 
         private void Symbol_AddNote_Click(object sender, RoutedEventArgs e)
         {
-            if (Watchlist.SelectedItem is not string symbol)
+            if (Watchlist.SelectedItem is not SymbolItem item)
                 return;
 
-            MessageBox.Show($"Add note for: {symbol}");
+            MessageBox.Show($"Add note for: {item.Symbol}");
         }
 
         private void Watchlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -293,6 +293,54 @@ namespace TvWatchlistApp
             btn.ContextMenu.PlacementTarget = btn;
             btn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
             btn.ContextMenu.IsOpen = true;
+        }
+
+        private async void Symbol_AddToWatchlists_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem rootMenu)
+                return;
+
+            if (Watchlist.SelectedItem is not SymbolItem item)
+                return;
+
+            rootMenu.Items.Clear();
+
+            var lists = await Db.GetListsAsync();
+
+            foreach (var (listId, listName) in lists)
+            {
+                bool contains = await Db.ListContainsSymbolAsync(
+                    listId,
+                    item.Symbol);
+
+                var menuItem = new MenuItem
+                {
+                    Header = listName,
+                    IsCheckable = true,
+                    IsChecked = contains,
+                    Tag = listId
+                };
+
+                menuItem.Click += async (_, __) =>
+                {
+                    if (menuItem.IsChecked)
+                    {
+                        await Db.AddSymbolToListAsync(listId, item.Symbol);
+                    }
+                    else
+                    {
+                        await Db.RemoveSymbolFromListAsync(listId, item.Symbol);
+                    }
+
+                    // kui kasutaja muutis aktiivset listi
+                    if (listId == _activeListId)
+                    {
+                        await ReloadWatchlistAsync();
+                        Watchlist.SelectedIndex = -1;
+                    }
+                };
+                rootMenu.Items.Add(menuItem);
+            }
         }
 
         private async void ListContextMenu_Opened(object sender, RoutedEventArgs e)
