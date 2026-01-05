@@ -395,13 +395,19 @@ ORDER BY s.symbol;
 
             using var cmd = con.CreateCommand();
             cmd.CommandText = @"
-SELECT note
-FROM symbols
-WHERE symbol = $symbol;
-";
+        SELECT note
+        FROM symbols
+        WHERE symbol = $symbol;
+    ";
+
             cmd.Parameters.AddWithValue("$symbol", symbol);
 
-            return (string?)await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync();
+
+            if (result == null || result == DBNull.Value)
+                return null;
+
+            return result.ToString();
         }
     }
 }

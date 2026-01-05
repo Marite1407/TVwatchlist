@@ -108,16 +108,19 @@ namespace TvWatchlistApp
             if (Watchlist.SelectedItem is not SymbolItem item)
                 return;
 
-            var existingNote = await Db.GetSymbolNoteAsync(item.Symbol);
-
-            var win = new SymbolNoteWindow(item.Symbol, existingNote)
+            var win = new SymbolNoteWindow(item.Symbol, item.Note)
             {
                 Owner = this
             };
 
             if (win.ShowDialog() == true)
             {
-                await Db.UpdateSymbolNoteAsync(item.Symbol, win.Note);
+                var newNote = win.Note ?? "";
+
+                await Db.UpdateSymbolNoteAsync(item.Symbol, newNote);
+
+                // 🔥 SEE PANEB IKONI ILMUMA / KADUMA
+                item.Note = newNote;
             }
         }
 
@@ -213,6 +216,58 @@ namespace TvWatchlistApp
         {
             public string Name { get; set; } = "";
             public List<string> Symbols { get; set; } = new();
+        }
+
+        private async void NoteIcon_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+
+            if (sender is not FrameworkElement fe)
+                return;
+
+            if (fe.DataContext is not SymbolItem item)
+                return;
+
+            var win = new SymbolNoteWindow(item.Symbol, item.Note)
+            {
+                Owner = this
+            };
+
+            if (win.ShowDialog() == true)
+            {
+                var newNote = win.Note ?? "";
+
+                await Db.UpdateSymbolNoteAsync(item.Symbol, newNote);
+
+                // 🔥 SEE ON VÕTI
+                item.Note = newNote;
+            }
+        }
+
+        private async void NoteIcon_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            if (sender is not FrameworkElement fe)
+                return;
+
+            if (fe.DataContext is not SymbolItem item)
+                return;
+
+            var win = new SymbolNoteWindow(item.Symbol, item.Note)
+            {
+                Owner = this
+            };
+
+            if (win.ShowDialog() == true)
+            {
+                var newNote = win.Note ?? "";
+
+                await Db.UpdateSymbolNoteAsync(item.Symbol, newNote);
+
+                // 🔥 SEE paneb ikooni ilmuma / kaduma
+                item.Note = newNote;
+            }
         }
 
         private async Task<string?> GetSymbolFromWebAsync()

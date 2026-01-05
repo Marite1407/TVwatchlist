@@ -2,8 +2,13 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="TvWatchlistApp" Height="800" Width="1200">
+        xmlns:local="clr-namespace:TvWatchlistApp"
+        Title="TvWatchlistApp"
+        Height="800"
+        Width="1200">
+
     <Window.Resources>
+        <local:NoteToVisibilityConverter x:Key="NoteVisible"/>
         <!-- eemaldab Windowsi sinise selection-värvi -->
         <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"
                      Color="#D6D6D6"/>
@@ -93,10 +98,33 @@
 
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock Text="{Binding Symbol}"
-                       ToolTip="{Binding Note}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                Text="{Binding Symbol}"
+                VerticalAlignment="Center"
+                ToolTip="{Binding Note}" />
+
+                            <Button
+                            Grid.Column="1"
+                            Content="📝"
+                            Margin="6,0,2,0"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding Note, Converter={StaticResource NoteVisible}}"
+                            PreviewMouseLeftButtonDown="NoteIcon_PreviewMouseLeftButtonDown"/>
+
+                        </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
+
 
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">

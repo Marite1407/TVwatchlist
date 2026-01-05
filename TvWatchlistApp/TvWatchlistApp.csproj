@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="BooleanConverter.cs" />
     <Compile Remove="Window1.xaml.cs" />
     <Compile Remove="Window2.xaml.cs" />
   </ItemGroup>
