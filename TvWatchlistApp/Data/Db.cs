@@ -46,6 +46,32 @@ INSERT OR IGNORE INTO lists(name) VALUES ('Watchlist');
             using var cmd = con.CreateCommand();
             cmd.CommandText = sql;
             await cmd.ExecuteNonQueryAsync();
+
+            // === R-2.6.1: symbols.note + symbols.color ===
+
+            // note column
+            try
+            {
+                using var alter = con.CreateCommand();
+                alter.CommandText = "ALTER TABLE symbols ADD COLUMN note TEXT;";
+                await alter.ExecuteNonQueryAsync();
+            }
+            catch
+            {
+                // column already exists
+            }
+
+            // color column (0 = none)
+            try
+            {
+                using var alter = con.CreateCommand();
+                alter.CommandText = "ALTER TABLE symbols ADD COLUMN color INTEGER DEFAULT 0;";
+                await alter.ExecuteNonQueryAsync();
+            }
+            catch
+            {
+                // column already exists
+            }
         }
 
         // -------- LISTS --------
@@ -259,6 +285,104 @@ LIMIT 1;
 
             var result = await cmd.ExecuteScalarAsync();
             return result != null;
+        }
+        // ===== R-2.6: SYMBOL META =====
+
+        public static async Task<(string note, int color)> GetSymbolMetaAsync(string symbol)
+        {
+            symbol = (symbol ?? "").Trim().ToUpperInvariant();
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+SELECT note, color
+FROM symbols
+WHERE symbol = $sym;
+";
+            cmd.Parameters.AddWithValue("$sym", symbol);
+
+            using var r = await cmd.ExecuteReaderAsync();
+            if (await r.ReadAsync())
+            {
+                var note = r.IsDBNull(0) ? "" : r.GetString(0);
+                var color = r.IsDBNull(1) ? 0 : r.GetInt32(1);
+                return (note, color);
+            }
+
+            return ("", 0);
+        }
+
+        public static async Task UpdateSymbolNoteAsync(string symbol, string note)
+        {
+            symbol = (symbol ?? "").Trim().ToUpperInvariant();
+            note = note ?? "";
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+UPDATE symbols
+SET note = $note
+WHERE symbol = $sym;
+";
+            cmd.Parameters.AddWithValue("$note", note);
+            cmd.Parameters.AddWithValue("$sym", symbol);
+
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        public static async Task UpdateSymbolColorAsync(string symbol, int color)
+        {
+            symbol = (symbol ?? "").Trim().ToUpperInvariant();
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+UPDATE symbols
+SET color = $color
+WHERE symbol = $sym;
+";
+            cmd.Parameters.AddWithValue("$color", color);
+            cmd.Parameters.AddWithValue("$sym", symbol);
+
+            await cmd.ExecuteNonQueryAsync();
+        }
+        public static async Task<List<(string symbol, string note, int color)>>
+    GetSymbolItemsForListAsync(long listId)
+        {
+            var res = new List<(string, string, int)>();
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+SELECT s.symbol,
+       IFNULL(s.note, ''),
+       IFNULL(s.color, 0)
+FROM list_items li
+JOIN symbols s ON s.id = li.symbol_id
+WHERE li.list_id = $listId
+ORDER BY s.symbol;
+";
+            cmd.Parameters.AddWithValue("$listId", listId);
+
+            using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+            {
+                res.Add((
+                    r.GetString(0),
+                    r.GetString(1),
+                    r.GetInt32(2)
+                ));
+            }
+
+            return res;
         }
     }
 }

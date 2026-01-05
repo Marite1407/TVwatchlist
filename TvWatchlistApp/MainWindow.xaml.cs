@@ -86,14 +86,20 @@ namespace TvWatchlistApp
             if (_activeListId == 0)
                 return;
 
-            var symbols = await Db.GetSymbolsForListAsync(_activeListId);
+            var items = await Db.GetSymbolItemsForListAsync(_activeListId);
 
-            foreach (var s in symbols
-                .Where(s => !string.IsNullOrWhiteSpace(s))
-                .Select(NormalizeSymbol)
-                .Distinct())
+            foreach (var (symbol, note, color) in items)
             {
-                WatchlistItems.Add(new SymbolItem { Symbol = s });
+                var sym = NormalizeSymbol(symbol);
+                if (string.IsNullOrWhiteSpace(sym))
+                    continue;
+
+                WatchlistItems.Add(new SymbolItem
+                {
+                    Symbol = sym,
+                    Note = note ?? "",
+                    Color = color
+                });
             }
         }
 
@@ -637,6 +643,8 @@ namespace TvWatchlistApp
         public sealed class SymbolItem : System.ComponentModel.INotifyPropertyChanged
         {
             private string _symbol = "";
+            private string _note = "";
+            private int _color = 0; // 0 = none
 
             public string Symbol
             {
@@ -649,10 +657,34 @@ namespace TvWatchlistApp
                 }
             }
 
+            public string Note
+            {
+                get => _note;
+                set
+                {
+                    if (_note == value) return;
+                    _note = value;
+                    OnPropertyChanged(nameof(Note));
+                }
+            }
+
+            public int Color
+            {
+                get => _color;
+                set
+                {
+                    if (_color == value) return;
+                    _color = value;
+                    OnPropertyChanged(nameof(Color));
+                }
+            }
+
             public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
             private void OnPropertyChanged(string propertyName)
-                => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName));
+                => PropertyChanged?.Invoke(
+                    this,
+                    new System.ComponentModel.PropertyChangedEventArgs(propertyName));
         }
     }
 }
