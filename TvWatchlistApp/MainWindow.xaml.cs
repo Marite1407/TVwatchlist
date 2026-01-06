@@ -103,6 +103,25 @@ namespace TvWatchlistApp
             }
         }
 
+        private async void DeleteIcon_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true; // ära vali sümbolit ega ava charti
+
+            if (_activeListId == 0)
+                return;
+
+            if (sender is not FrameworkElement fe)
+                return;
+
+            if (fe.DataContext is not SymbolItem item)
+                return;
+
+            await Db.RemoveSymbolFromListAsync(_activeListId, item.Symbol);
+
+            // eemalda kohe UI-st (kiirem kui Reload)
+            WatchlistItems.Remove(item);
+        }
+
         private async void Symbol_AddNote_Click(object sender, RoutedEventArgs e)
         {
             if (Watchlist.SelectedItem is not SymbolItem item)
