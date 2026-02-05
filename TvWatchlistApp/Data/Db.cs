@@ -72,6 +72,18 @@ INSERT OR IGNORE INTO lists(name) VALUES ('Watchlist');
             {
                 // column already exists
             }
+
+            // display name column
+            try
+            {
+                using var alter = con.CreateCommand();
+                alter.CommandText = "ALTER TABLE symbols ADD COLUMN display_name TEXT;";
+                await alter.ExecuteNonQueryAsync();
+            }
+            catch
+            {
+                // column already exists
+            }
         }
 
         // -------- LISTS --------
@@ -352,10 +364,10 @@ WHERE symbol = $sym;
 
             await cmd.ExecuteNonQueryAsync();
         }
-        public static async Task<List<(string symbol, string note, int color)>>
+        public static async Task<List<(string symbol, string note, int color, string displayName)>>
     GetSymbolItemsForListAsync(long listId)
         {
-            var res = new List<(string, string, int)>();
+            var res = new List<(string, string, int, string)>();
 
             using var con = new SqliteConnection(ConnStr);
             await con.OpenAsync();
@@ -364,7 +376,8 @@ WHERE symbol = $sym;
             cmd.CommandText = @"
 SELECT s.symbol,
        IFNULL(s.note, ''),
-       IFNULL(s.color, 0)
+       IFNULL(s.color, 0),
+       IFNULL(s.display_name, '')
 FROM list_items li
 JOIN symbols s ON s.id = li.symbol_id
 WHERE li.list_id = $listId
@@ -378,7 +391,8 @@ ORDER BY s.symbol;
                 res.Add((
                     r.GetString(0),
                     r.GetString(1),
-                    r.GetInt32(2)
+                    r.GetInt32(2),
+                    r.GetString(3)
                 ));
             }
 
@@ -408,6 +422,29 @@ ORDER BY s.symbol;
                 return null;
 
             return result.ToString();
+        }
+
+        public static async Task UpdateSymbolDisplayNameAsync(string symbol, string displayName)
+        {
+            symbol = (symbol ?? "").Trim().ToUpperInvariant();
+            displayName = displayName ?? "";
+
+            if (string.IsNullOrWhiteSpace(symbol))
+                return;
+
+            using var con = new SqliteConnection(ConnStr);
+            await con.OpenAsync();
+
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+UPDATE symbols
+SET display_name = $displayName
+WHERE symbol = $sym;
+";
+            cmd.Parameters.AddWithValue("$displayName", displayName);
+            cmd.Parameters.AddWithValue("$sym", symbol);
+
+            await cmd.ExecuteNonQueryAsync();
         }
     }
 }

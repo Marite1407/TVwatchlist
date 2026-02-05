@@ -9,7 +9,8 @@
 
     <Window.Resources>
         <local:NoteToVisibilityConverter x:Key="NoteVisible"/>
-        <local:SymbolInitialConverter x:Key="SymbolInitial"/>
+        <local:SymbolColorToBrushConverter x:Key="SymbolColorBrush"/>
+        <local:SymbolColorToOpacityConverter x:Key="SymbolColorOpacity"/>
 
         <!-- neutralise Windows selection colours -->
         <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#D6D6D6"/>
@@ -137,26 +138,20 @@
                                     Width="22"
                                     Height="22"
                                     FontSize="12"
-                                    Content="⌄"
+                                    Content="▾"
                                     Background="#F2F2F2"
                                     Click="ListMenuButton_Click">
                                 <Button.ContextMenu>
                                     <ContextMenu Opened="ListContextMenu_Opened">
-                                        <MenuItem Header="Share list" Click="ShareList_Click"/>
-                                        <MenuItem Header="Add alert on the list..." Click="AddAlertOnList_Click"/>
-                                        <MenuItem Header="Make a copy..." Click="CopyList_Click"/>
                                         <MenuItem Header="Rename" Click="RenameList_Click"/>
-                                        <MenuItem Header="Add section" Click="AddSection_Click"/>
-                                        <Separator/>
                                         <MenuItem Header="Clear list" Click="ClearList_Click"/>
                                         <Separator/>
                                         <MenuItem Header="Create new list..." Click="CreateList_Click"/>
-                                        <MenuItem Header="Upload list..." Click="ImportList_Click"/>
-                                        <Separator/>
                                         <MenuItem Header="Open list..." x:Name="ListsRootMenu"/>
+                                        <MenuItem Header="Upload list..." Click="ImportList_Click"/>
+                                        <MenuItem Header="Copy list..." Click="CopyList_Click"/>
                                         <Separator/>
-                                        <MenuItem Header="Delete list" Click="DeleteList_Click"/>
-                                        <MenuItem Header="Export list..." Click="ExportList_Click"/>
+                                        <MenuItem Header="Manage lists..." Click="ManageLists_Click"/>
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>
@@ -168,37 +163,8 @@
                                     FontSize="18"
                                     Margin="0,0,6,0"
                                     Click="Add_Click"/>
-                            <Button Style="{StaticResource IconButtonStyle}"
-                                    Content="▦"
-                                    FontSize="14"
-                                    Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource IconButtonStyle}"
-                                    Content="⋯"
-                                    FontSize="16"
-                                    Click="ListMenuButton_Click"/>
                         </StackPanel>
                     </Grid>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}"
-                                Content="J"
-                                Margin="0,0,6,0"
-                                Background="#2F2F2F"
-                                Foreground="White"
-                                BorderThickness="0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J" Margin="0,0,6,0"/>
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="J"/>
-                    </StackPanel>
-
-                    <Border Background="#F5F5F5" CornerRadius="4" Padding="8,4" Margin="0,0,0,6">
-                        <TextBlock Text="Description" FontSize="12" Foreground="#7A7A7A"/>
-                    </Border>
                 </StackPanel>
 
                 <ListBox x:Name="Watchlist"
@@ -222,25 +188,36 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0"
-                                        Width="24"
-                                        Height="24"
-                                        Background="#F2F4F8"
-                                        BorderBrush="#E1E5EA"
-                                        BorderThickness="1"
-                                        CornerRadius="12"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,8,0">
-                                    <TextBlock Text="{Binding Symbol, Converter={StaticResource SymbolInitial}}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               Foreground="#3B4A67"/>
-                                </Border>
+                                <Button Grid.Column="0"
+                                        Width="18"
+                                        Height="18"
+                                        Margin="0,0,8,0"
+                                        Padding="0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Foreground="{Binding Color, Converter={StaticResource SymbolColorBrush}}"
+                                        Opacity="{Binding Color, Converter={StaticResource SymbolColorOpacity}}"
+                                        MouseEnter="FlagButton_MouseEnter">
+                                    <Button.Content>
+                                        <TextBlock Text="⚑" FontSize="12"/>
+                                    </Button.Content>
+                                    <Button.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="Red" Tag="1" Click="FlagColor_Click"/>
+                                            <MenuItem Header="Yellow" Tag="2" Click="FlagColor_Click"/>
+                                            <MenuItem Header="Green" Tag="3" Click="FlagColor_Click"/>
+                                            <MenuItem Header="Orange" Tag="4" Click="FlagColor_Click"/>
+                                            <MenuItem Header="Blue" Tag="5" Click="FlagColor_Click"/>
+                                            <MenuItem Header="Pink" Tag="6" Click="FlagColor_Click"/>
+                                            <Separator/>
+                                            <MenuItem Header="Clear flag" Tag="0" Click="FlagColor_Click"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
 
                                 <TextBlock Grid.Column="1"
-                                           Text="{Binding Symbol}"
+                                           Text="{Binding DisplayName}"
                                            VerticalAlignment="Center"
                                            FontSize="13"
                                            Foreground="#1E1E1E"
