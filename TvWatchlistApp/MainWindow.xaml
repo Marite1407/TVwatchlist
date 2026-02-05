@@ -35,112 +35,163 @@
         </Grid.ColumnDefinitions>
 
         <!-- LEFT PANEL -->
-        <DockPanel Grid.Column="0" Margin="8">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                <Button Content="Lisa" Width="80" Margin="0,0,8,0" Click="Add_Click"/>
-                <Button Content="Kustuta" Width="80" Click="Delete_Click"/>
-            </StackPanel>
+        <Border Grid.Column="0" Margin="8" Background="#FAFAFA" CornerRadius="6" BorderBrush="#DADADA" BorderThickness="1">
+            <DockPanel Margin="10">
+                <StackPanel DockPanel.Dock="Top" Orientation="Vertical" Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-            <ListBox x:Name="Watchlist"
-                     ItemsSource="{Binding WatchlistItems}"
-                     SelectionChanged="Watchlist_SelectionChanged"
-                     PreviewMouseRightButtonDown="Watchlist_PreviewMouseRightButtonDown"
-                     BorderThickness="0"
-                     Background="Transparent"
-                     IsTabStop="False"
-                     FocusVisualStyle="{x:Null}">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Watchlists"
+                                       FontSize="12"
+                                       Foreground="#6B6B6B"
+                                       Margin="0,0,0,2"/>
+                            <TextBlock x:Name="ActiveListNameText"
+                                       Text="Watchlist"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1E1E1E"/>
+                        </StackPanel>
 
-                <!-- ================= ROW ================= -->
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                        <Button Grid.Column="1"
+                                Content="⋯"
+                                Width="30"
+                                Height="28"
+                                FontSize="16"
+                                Background="Transparent"
+                                BorderBrush="#D0D0D0"
+                                BorderThickness="1"
+                                Cursor="Hand"
+                                Click="ListMenuButton_Click">
+                            <Button.ContextMenu>
+                                <ContextMenu Opened="ListContextMenu_Opened">
+                                    <MenuItem Header="Create new list" Click="CreateList_Click"/>
+                                    <MenuItem Header="Rename list" Click="RenameList_Click"/>
+                                    <MenuItem Header="Make a copy" Click="CopyList_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Clear list" Click="ClearList_Click"/>
+                                    <MenuItem Header="Delete list" Click="DeleteList_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Import list…" Click="ImportList_Click"/>
+                                    <MenuItem Header="Export list…" Click="ExportList_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="My lists" x:Name="ListsRootMenu"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </Grid>
 
-                            <!-- SYMBOL -->
-                            <TextBlock Grid.Column="0"
-                                       Text="{Binding Symbol}"
-                                       VerticalAlignment="Center"
-                                       ToolTip="{Binding Note}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Lisa" Width="80" Margin="0,0,8,0" Click="Add_Click"/>
+                        <Button Content="Kustuta" Width="80" Click="Delete_Click"/>
+                    </StackPanel>
+                </StackPanel>
 
-                            <!-- 📝 NOTE -->
-                            <Button Grid.Column="1"
-                                    Content="📝"
-                                    Margin="6,0,4,0"
-                                    Padding="0"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Cursor="Hand"
-                                    VerticalAlignment="Center"
-                                    Visibility="{Binding Note, Converter={StaticResource NoteVisible}}"
-                                    PreviewMouseLeftButtonDown="NoteIcon_PreviewMouseLeftButtonDown"/>
+                <ListBox x:Name="Watchlist"
+                         ItemsSource="{Binding WatchlistItems}"
+                         SelectionChanged="Watchlist_SelectionChanged"
+                         KeyDown="Watchlist_KeyDown"
+                         PreviewMouseRightButtonDown="Watchlist_PreviewMouseRightButtonDown"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         IsTabStop="False"
+                         FocusVisualStyle="{x:Null}">
 
-                            <!-- 🗑 DELETE (hover only) -->
-                            <Button Grid.Column="2"
-                                    Content="🗑️"
-                                    Margin="4,0,0,0"
-                                    Padding="0"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Cursor="Hand"
-                                    VerticalAlignment="Center"
-                                    PreviewMouseLeftButtonDown="DeleteIcon_PreviewMouseLeftButtonDown">
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}"
-                                                         Value="True">
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
+                    <!-- ================= ROW ================= -->
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                <!-- ================= ITEM STYLE ================= -->
-                <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="Padding" Value="6,4"/>
-                        <Setter Property="MinHeight" Value="26"/>
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                        <Setter Property="ContextMenu" Value="{StaticResource SymbolContextMenu}"/>
+                                <!-- SYMBOL -->
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Symbol}"
+                                           VerticalAlignment="Center"
+                                           ToolTip="{Binding Note}"/>
 
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Bd"
-                                            Background="{TemplateBinding Background}"
-                                            BorderBrush="Transparent"
-                                            BorderThickness="1"
-                                            CornerRadius="3">
-                                        <ContentPresenter/>
-                                    </Border>
+                                <!-- 📝 NOTE -->
+                                <Button Grid.Column="1"
+                                        Content="📝"
+                                        Margin="6,0,4,0"
+                                        Padding="0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding Note, Converter={StaticResource NoteVisible}}"
+                                        PreviewMouseLeftButtonDown="NoteIcon_PreviewMouseLeftButtonDown"/>
 
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#EDEDED"/>
-                                        </Trigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#F2F2F2"/>
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#3A3A3A"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </ListBox.ItemContainerStyle>
+                                <!-- 🗑 DELETE (hover only) -->
+                                <Button Grid.Column="2"
+                                        Content="🗑️"
+                                        Margin="4,0,0,0"
+                                        Padding="0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        VerticalAlignment="Center"
+                                        PreviewMouseLeftButtonDown="DeleteIcon_PreviewMouseLeftButtonDown">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}"
+                                                             Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
 
-            </ListBox>
-        </DockPanel>
+                    <!-- ================= ITEM STYLE ================= -->
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="6,4"/>
+                            <Setter Property="MinHeight" Value="26"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="ContextMenu" Value="{StaticResource SymbolContextMenu}"/>
+
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                CornerRadius="3">
+                                            <ContentPresenter/>
+                                        </Border>
+
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#EDEDED"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#F2F2F2"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3A3A3A"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+
+                </ListBox>
+            </DockPanel>
+        </Border>
 
         <!-- RIGHT -->
         <Grid Grid.Column="1" Grid.ColumnSpan="2">
