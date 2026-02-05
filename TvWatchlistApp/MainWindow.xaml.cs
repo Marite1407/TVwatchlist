@@ -524,6 +524,21 @@ namespace TvWatchlistApp
             }
         }
 
+        private void ShareList_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Share list pole veel implementeeritud.");
+        }
+
+        private void AddAlertOnList_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Alerti lisamine listile pole veel implementeeritud.");
+        }
+
+        private void AddSection_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Sektsioonide lisamine pole veel implementeeritud.");
+        }
+
         private async void ClearList_Click(object sender, RoutedEventArgs e)
         {
             if (_activeListId == 0) return;
