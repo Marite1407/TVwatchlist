@@ -8,6 +8,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TvWatchlistApp.Data;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows.Controls.Primitives;
 
 namespace TvWatchlistApp
 {
@@ -88,15 +90,18 @@ namespace TvWatchlistApp
 
             var items = await Db.GetSymbolItemsForListAsync(_activeListId);
 
-            foreach (var (symbol, note, color) in items)
+            foreach (var (symbol, note, color, displayName) in items)
             {
                 var sym = NormalizeSymbol(symbol);
                 if (string.IsNullOrWhiteSpace(sym))
                     continue;
 
+                var name = string.IsNullOrWhiteSpace(displayName) ? sym : displayName;
+
                 WatchlistItems.Add(new SymbolItem
                 {
                     Symbol = sym,
+                    DisplayName = name,
                     Note = note ?? "",
                     Color = color
                 });
@@ -153,21 +158,21 @@ namespace TvWatchlistApp
                     return;
                 }
 
-                var raw = await GetSymbolFromWebAsync();
-                var sym = NormalizeSymbol(raw);
-
-                if (string.IsNullOrWhiteSpace(sym))
+                var lookup = await GetSymbolFromWebAsync();
+                if (lookup == null || string.IsNullOrWhiteSpace(lookup.Symbol))
                 {
                     MessageBox.Show("Ei saanud sümbolit kätte. Ava enne chart.");
                     return;
                 }
 
-                var added = await Db.AddSymbolToListAsync(_activeListId, sym);
+                var added = await Db.AddSymbolToListAsync(_activeListId, lookup.Symbol);
                 if (!added)
                 {
                     MessageBox.Show("See sümbol on selles listis juba olemas.");
                     return;
                 }
+
+                await Db.UpdateSymbolDisplayNameAsync(lookup.Symbol, lookup.DisplayName);
 
                 await ReloadWatchlistAsync();
             }
@@ -289,7 +294,13 @@ namespace TvWatchlistApp
             }
         }
 
-        private async Task<string?> GetSymbolFromWebAsync()
+        private sealed class SymbolLookupResult
+        {
+            public string Symbol { get; init; } = "";
+            public string DisplayName { get; init; } = "";
+        }
+
+        private async Task<SymbolLookupResult?> GetSymbolFromWebAsync()
         {
             await EnsureWebReady();
 
@@ -340,7 +351,18 @@ namespace TvWatchlistApp
                     if (s.Contains("|")) s = s.Split('|')[0].Trim();
 
                     if (!string.IsNullOrWhiteSpace(s))
-                        return s.ToUpperInvariant();
+                    {
+                        var symbol = NormalizeSymbol(s);
+                        if (string.IsNullOrWhiteSpace(symbol))
+                            return null;
+
+                        var displayName = ExtractDisplayName(s, symbol);
+                        return new SymbolLookupResult
+                        {
+                            Symbol = symbol,
+                            DisplayName = displayName
+                        };
+                    }
                 }
             }
             catch
@@ -365,11 +387,55 @@ namespace TvWatchlistApp
                 {
                     var sym = Uri.UnescapeDataString(kv[1]).Trim();
                     if (string.IsNullOrWhiteSpace(sym)) return null;
-                    return sym.ToUpperInvariant();
+                    var symbol = sym.ToUpperInvariant();
+                    return new SymbolLookupResult
+                    {
+                        Symbol = symbol,
+                        DisplayName = symbol
+                    };
                 }
             }
 
             return null;
+        }
+
+        private string ExtractDisplayName(string raw, string symbol)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return symbol;
+
+            var cleaned = raw.Trim();
+            var candidate = string.Empty;
+
+            if (cleaned.Contains("—"))
+            {
+                var parts = cleaned.Split('—', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 2)
+                    candidate = parts[1].Trim();
+            }
+            else if (cleaned.Contains(" - "))
+            {
+                var parts = cleaned.Split(" - ", 2, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 2 && parts[0].Trim().Equals(symbol, StringComparison.OrdinalIgnoreCase))
+                    candidate = parts[1].Trim();
+            }
+            else if (cleaned.Contains("|"))
+            {
+                var parts = cleaned.Split('|', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 2)
+                {
+                    var left = parts[0].Trim();
+                    var right = parts[1].Trim();
+                    candidate = left.Equals(symbol, StringComparison.OrdinalIgnoreCase)
+                        ? right
+                        : left;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(candidate))
+                return symbol;
+
+            return candidate;
         }
 
         // ===== LIST MENU HANDLERS (STUBS) =====
@@ -641,6 +707,20 @@ namespace TvWatchlistApp
             }
         }
 
+        private async void ManageLists_Click(object sender, RoutedEventArgs e)
+        {
+            var win = new ManageListsWindow()
+            {
+                Owner = this
+            };
+
+            win.ShowDialog();
+
+            await EnsureActiveListAsync();
+            await ReloadWatchlistAsync();
+            await RebuildListsMenuAsync();
+        }
+
         private async void ExportList_Click(object sender, RoutedEventArgs e)
         {
             if (_activeListId == 0)
@@ -702,6 +782,26 @@ namespace TvWatchlistApp
                 ListsRootMenu.Items.Add(item);
             }
         }
+
+        private async Task EnsureActiveListAsync()
+        {
+            var lists = await Db.GetListsAsync();
+            if (lists.Count == 0)
+            {
+                _activeListId = 0;
+                ActiveListNameText.Text = "Watchlist";
+                return;
+            }
+
+            var active = lists.FirstOrDefault(l => l.id == _activeListId);
+            if (active.id == 0)
+            {
+                active = lists[0];
+                _activeListId = active.id;
+            }
+
+            ActiveListNameText.Text = active.name;
+        }
         private async void Watchlist_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Delete)
@@ -739,9 +839,35 @@ namespace TvWatchlistApp
                 item.Focus();
             }
         }
+
+        private void FlagButton_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (sender is not Button button || button.ContextMenu == null)
+                return;
+
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.Placement = PlacementMode.Bottom;
+            button.ContextMenu.IsOpen = true;
+        }
+
+        private async void FlagColor_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem menuItem)
+                return;
+
+            if (menuItem.DataContext is not SymbolItem item)
+                return;
+
+            if (menuItem.Tag is not string tag || !int.TryParse(tag, out var color))
+                return;
+
+            item.Color = color;
+            await Db.UpdateSymbolColorAsync(item.Symbol, color);
+        }
         public sealed class SymbolItem : System.ComponentModel.INotifyPropertyChanged
         {
             private string _symbol = "";
+            private string _displayName = "";
             private string _note = "";
             private int _color = 0; // 0 = none
 
@@ -753,6 +879,17 @@ namespace TvWatchlistApp
                     if (_symbol == value) return;
                     _symbol = value;
                     OnPropertyChanged(nameof(Symbol));
+                }
+            }
+
+            public string DisplayName
+            {
+                get => _displayName;
+                set
+                {
+                    if (_displayName == value) return;
+                    _displayName = value;
+                    OnPropertyChanged(nameof(DisplayName));
                 }
             }
 
